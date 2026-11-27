@@ -133,66 +133,138 @@ ui <- page_navbar(
         actionButton("limpar_filtros", "↺ Restaurar Filtros Padrão", class = "btn btn-limpar-filtros mb-2")
       ),
       
-      div(class = "sidebar-section-title", "Período & Território"),
-      selectInput("ano_selecionado", "Ano de Referência:", choices = lista_anos, selected = max(lista_anos)),
-      selectInput("regiao_ppa", "Macrorregião PPA:", choices = c("Todas as Regiões" = "todas", lista_ppa), selected = "todas"),
-      selectInput("nre_selecionado", "Núcleo Regional (NRE):", choices = c("Todos os NREs" = "todos", lista_nre), selected = "todos"),
-      selectizeInput(
-        "municipios_historico", "Município(s):",
-        choices = lista_municipios, multiple = TRUE, selected = NULL,
-        options = list(placeholder = 'Todos os municípios (ou selecione...)', plugins = list('remove_button'))
-      ),
-      
-      div(class = "sidebar-section-title", "Recorte Educacional"),
-      selectizeInput(
-        "etapa_ensino", "Etapa de Ensino:",
-        choices = c(
-          "Creche"        = "creche",
-          "Pré-escola"    = "pre_escola",
-          "Anos Iniciais" = "ai", 
-          "Anos Finais"   = "af", 
-          "Ensino Médio"  = "em"
-        ),
+      accordion(
+        id = "acordeao_filtros_matriculas",
+        open = "Ano",
         multiple = TRUE,
-        selected = NULL,
-        options = list(
-          placeholder = "Geral (Todas as Etapas)",
-          plugins = list("remove_button")
+        class = "accordion-filtros",
+        
+        # 1. MENU SUSPENSO: ANO
+        accordion_panel(
+          title = "Ano",
+          value = "Ano",
+          selectizeInput(
+            "ano_selecionado", "Ano(s) de Referência:",
+            choices = lista_anos,
+            multiple = TRUE,
+            selected = max(lista_anos),
+            options = list(
+              placeholder = "Selecione um ou mais anos...",
+              plugins = list("remove_button")
+            )
+          )
+        ),
+        
+        # 2. MENU SUSPENSO: TERRITÓRIO
+        accordion_panel(
+          title = "Território",
+          value = "Território",
+          selectizeInput(
+            "regiao_ppa", "Macrorregião PPA:",
+            choices = lista_ppa,
+            multiple = TRUE,
+            selected = NULL,
+            options = list(
+              placeholder = "Todas as regiões (ou selecione...)",
+              plugins = list("remove_button")
+            )
+          ),
+          selectizeInput(
+            "nre_selecionado", "Núcleo Regional (NRE):",
+            choices = lista_nre,
+            multiple = TRUE,
+            selected = NULL,
+            options = list(
+              placeholder = "Todos os NREs (ou selecione...)",
+              plugins = list("remove_button")
+            )
+          ),
+          selectizeInput(
+            "municipios_historico", "Município(s):",
+            choices = lista_municipios,
+            multiple = TRUE,
+            selected = NULL,
+            options = list(
+              placeholder = "Todos os municípios (ou selecione...)",
+              plugins = list("remove_button")
+            )
+          )
+        ),
+        
+        # 3. MENU SUSPENSO: RECORTE EDUCACIONAL
+        accordion_panel(
+          title = "Recorte Educacional",
+          value = "Recorte Educacional",
+          selectizeInput(
+            "etapa_ensino", "Etapa de Ensino:",
+            choices = c(
+              "Creche"        = "creche",
+              "Pré-escola"    = "pre_escola",
+              "Anos Iniciais" = "ai", 
+              "Anos Finais"   = "af", 
+              "Ensino Médio"  = "em"
+            ),
+            multiple = TRUE,
+            selected = NULL,
+            options = list(
+              placeholder = "Geral (Todas as Etapas)",
+              plugins = list("remove_button")
+            )
+          ),
+          selectizeInput(
+            "faixa_etaria", "Faixa Etária:",
+            choices = c(
+              "0 a 3 anos"      = "0_3",
+              "4 a 5 anos"      = "4_5",
+              "6 a 10 anos"     = "6_10",
+              "11 a 14 anos"    = "11_14",
+              "15 a 17 anos"    = "15_17",
+              "18 anos ou mais" = "18_mais"
+            ),
+            multiple = TRUE,
+            selected = NULL,
+            options = list(
+              placeholder = "Geral (Todas as Idades)",
+              plugins = list("remove_button")
+            )
+          )
+        ),
+        
+        # 4. MENU SUSPENSO: REDE DE ENSINO
+        accordion_panel(
+          title = "Rede de Ensino",
+          value = "Rede de Ensino",
+          selectizeInput(
+            "rede_selecionada", "Rede(s) de Ensino:",
+            choices = c(
+              "Rede Pública (Soma)" = "publico",
+              "Estadual"            = "estadual",
+              "Municipal"           = "municipal",
+              "Federal"             = "federal",
+              "Privada"             = "privada"
+            ),
+            multiple = TRUE,
+            selected = NULL,
+            options = list(
+              placeholder = "Total Geral (Todas as Redes)",
+              plugins = list("remove_button")
+            )
+          )
         )
       ),
       
-      selectizeInput(
-        "faixa_etaria", "Faixa Etária:",
-        choices = c(
-          "0 a 3 anos"      = "0_3",
-          "4 a 5 anos"      = "4_5",
-          "6 a 10 anos"     = "6_10",
-          "11 a 14 anos"    = "11_14",
-          "15 a 17 anos"    = "15_17",
-          "18 anos ou mais" = "18_mais"
-        ),
-        multiple = TRUE,
-        selected = NULL,
-        options = list(
-          placeholder = "Geral (Todas as Idades)",
-          plugins = list("remove_button")
+      # FORMATO DE EXIBIÇÃO FIXO ABAIXO DOS 4 MENUS SUSPENSOS
+      div(
+        class = "formato-exibicao-box",
+        radioButtons(
+          "tipo_valor", "Formato de Exibição:",
+          choices = c(
+            "Números Absolutos" = "absoluto", 
+            "Percentuais (%)"   = "percentual"
+          ),
+          selected = "absoluto"
         )
-      ),
-      
-      div(class = "sidebar-section-title", "Rede & Métrica"),
-      selectInput("rede_selecionada", "Rede de Ensino:", choices = c(
-        "Total Geral" = "total",
-        "Rede Pública (Soma)" = "publico",
-        "Estadual" = "estadual",
-        "Municipal" = "municipal",
-        "Federal" = "federal",
-        "Privada" = "privada"
-      ), selected = "total"),
-      
-      radioButtons("tipo_valor", "Formato de Exibição:", choices = c(
-        "Números Absolutos" = "absoluto", 
-        "Percentuais (%)" = "percentual"
-      ), selected = "absoluto")
+      )
     ),
     
     # --- BLOCO 2: FILTROS DA DIMENSÃO FINANCEIRA (EXCLUSIVO NA ABA FUNDEB) ---

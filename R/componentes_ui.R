@@ -307,33 +307,79 @@ estilos_customizados <- function() {
         line-height: 1.3;
       }
       
-      /* Filtros Laterais */
-      .sidebar-section-title {
-        font-size: 0.74rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        color: var(--pr-green-dark);
-        margin-top: 0.9rem;
-        margin-bottom: 0.45rem;
-        padding-bottom: 0.25rem;
-        border-bottom: 1px solid var(--border-subtle);
-      }
-      
-      .btn-limpar-filtros {
-        background-color: var(--pr-green-light);
-        color: var(--pr-green-dark);
-        border: 1px solid #C6E2D0;
-        font-weight: 600;
-        font-size: 0.82rem;
-        width: 100%;
-        transition: all 0.2s ease;
-      }
-      
-      .btn-limpar-filtros:hover {
-        background-color: #D1EADE;
-        color: var(--pr-green-dark);
-      }
+      /* Filtros Laterais e Menus Suspensos (Accordion) */
+    .sidebar-section-title {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--pr-green-dark);
+      margin-top: 0.9rem;
+      margin-bottom: 0.45rem;
+      padding-bottom: 0.25rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .accordion-filtros .accordion-item {
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px !important;
+      margin-bottom: 0.55rem;
+      background-color: #FFFFFF;
+      overflow: visible !important;
+    }
+
+    .accordion-filtros .accordion-button {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--pr-green-dark);
+      background-color: #FAFCFB;
+      padding: 0.65rem 0.85rem;
+      border-radius: 8px !important;
+      box-shadow: none !important;
+    }
+
+    .accordion-filtros .accordion-button:not(.collapsed) {
+      background-color: var(--pr-green-light);
+      color: var(--pr-green-dark);
+      border-bottom: 1px solid #C6E2D0;
+      border-bottom-left-radius: 0 !important;
+      border-bottom-right-radius: 0 !important;
+    }
+
+    .accordion-filtros .accordion-body {
+      padding: 0.75rem 0.85rem;
+      overflow: visible !important;
+    }
+
+    .accordion-filtros .form-group:last-child,
+    .accordion-filtros .shiny-input-container:last-child {
+      margin-bottom: 0 !important;
+    }
+
+    .formato-exibicao-box {
+      margin-top: 0.75rem;
+      padding: 0.75rem 0.85rem;
+      background-color: #FFFFFF;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+    }
+
+    .btn-limpar-filtros {
+      background-color: var(--pr-green-light);
+      color: var(--pr-green-dark);
+      border: 1px solid #C6E2D0;
+      font-weight: 600;
+      font-size: 0.82rem;
+      width: 100%;
+      transition: all 0.2s ease;
+    }
+
+    .btn-limpar-filtros:hover {
+      background-color: #D1EADE;
+      color: var(--pr-green-dark);
+    }
       
       /* Tabela DT Customizada */
       table.dataTable thead th {
