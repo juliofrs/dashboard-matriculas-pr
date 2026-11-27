@@ -144,24 +144,40 @@ ui <- page_navbar(
       ),
       
       div(class = "sidebar-section-title", "Recorte Educacional"),
-      selectInput("etapa_ensino", "Etapa de Ensino:", choices = c(
-        "Geral (Todas as Etapas)" = "geral", 
-        "Creche" = "creche",
-        "Pré-escola" = "pre_escola",
-        "Anos Iniciais" = "ai", 
-        "Anos Finais" = "af", 
-        "Ensino Médio" = "em"
-      ), selected = "geral"),
+      selectizeInput(
+        "etapa_ensino", "Etapa de Ensino:",
+        choices = c(
+          "Creche"        = "creche",
+          "Pré-escola"    = "pre_escola",
+          "Anos Iniciais" = "ai", 
+          "Anos Finais"   = "af", 
+          "Ensino Médio"  = "em"
+        ),
+        multiple = TRUE,
+        selected = NULL,
+        options = list(
+          placeholder = "Geral (Todas as Etapas)",
+          plugins = list("remove_button")
+        )
+      ),
       
-      selectInput("faixa_etaria", "Faixa Etária:", choices = c(
-        "Geral (Todas as Idades)" = "geral",
-        "0 a 3 anos" = "0_3",
-        "4 a 5 anos" = "4_5",
-        "6 a 10 anos" = "6_10",
-        "11 a 14 anos" = "11_14",
-        "15 a 17 anos" = "15_17",
-        "18 anos ou mais" = "18_mais"
-      ), selected = "geral"),
+      selectizeInput(
+        "faixa_etaria", "Faixa Etária:",
+        choices = c(
+          "0 a 3 anos"      = "0_3",
+          "4 a 5 anos"      = "4_5",
+          "6 a 10 anos"     = "6_10",
+          "11 a 14 anos"    = "11_14",
+          "15 a 17 anos"    = "15_17",
+          "18 anos ou mais" = "18_mais"
+        ),
+        multiple = TRUE,
+        selected = NULL,
+        options = list(
+          placeholder = "Geral (Todas as Idades)",
+          plugins = list("remove_button")
+        )
+      ),
       
       div(class = "sidebar-section-title", "Rede & Métrica"),
       selectInput("rede_selecionada", "Rede de Ensino:", choices = c(
@@ -316,8 +332,8 @@ server <- function(input, output, session) {
     updateSelectInput(session, "regiao_ppa", selected = "todas")
     updateSelectInput(session, "nre_selecionado", selected = "todos")
     updateSelectizeInput(session, "municipios_historico", selected = character(0))
-    updateSelectInput(session, "etapa_ensino", selected = "geral")
-    updateSelectInput(session, "faixa_etaria", selected = "geral")
+    updateSelectizeInput(session, "etapa_ensino", selected = character(0))
+    updateSelectizeInput(session, "faixa_etaria", selected = character(0))
     updateSelectInput(session, "rede_selecionada", selected = "total")
     updateRadioButtons(session, "tipo_valor", selected = "absoluto")
   })
@@ -344,36 +360,50 @@ server <- function(input, output, session) {
     updateSelectizeInput(session, "municipios_historico", choices = munis_disp, selected = sel_existente, server = TRUE)
   }, ignoreInit = TRUE)
   
-  # Exclusividade mútua entre Etapa de Ensino e Faixa Etária
+  # Exclusividade mútua entre Etapa de Ensino e Faixa Etária (suportando múltiplas escolhas)
   observeEvent(input$etapa_ensino, {
-    if (input$etapa_ensino != "geral") updateSelectInput(session, "faixa_etaria", selected = "geral")
+    if (length(input$etapa_ensino) > 0 && length(input$faixa_etaria) > 0) {
+      updateSelectizeInput(session, "faixa_etaria", selected = character(0))
+    }
   }, ignoreInit = TRUE)
   
   observeEvent(input$faixa_etaria, {
-    if (input$faixa_etaria != "geral") updateSelectInput(session, "etapa_ensino", selected = "geral")
+    if (length(input$faixa_etaria) > 0 && length(input$etapa_ensino) > 0) {
+      updateSelectizeInput(session, "etapa_ensino", selected = character(0))
+    }
   }, ignoreInit = TRUE)
   
-  # Base Reativa Central de Matrículas
+  # Base Reativa Central de Matrículas (soma múltipla de etapas ou faixas etárias)
   dados_reativos <- reactive({
     df <- dados_matriculas
-    coluna_alvo <- "total_educacao_basica"
     
-    if (input$faixa_etaria != "geral") {
-      if (input$faixa_etaria == "0_3")      coluna_alvo <- "matriculas_0_a_3_anos"
-      else if (input$faixa_etaria == "4_5") coluna_alvo <- "matriculas_4_a_5_anos"
-      else if (input$faixa_etaria == "6_10") coluna_alvo <- "matriculas_6_a_10_anos"
-      else if (input$faixa_etaria == "11_14") coluna_alvo <- "matriculas_11_a_14_anos"
-      else if (input$faixa_etaria == "15_17") coluna_alvo <- "matriculas_15_a_17_anos"
-      else if (input$faixa_etaria == "18_mais") coluna_alvo <- "matriculas_18_anos_ou_mais"
-    } else if (input$etapa_ensino != "geral") {
-      if (input$etapa_ensino == "creche")      coluna_alvo <- "matriculas_creche"
-      else if (input$etapa_ensino == "pre_escola") coluna_alvo <- "matriculas_pre_escola"
-      else if (input$etapa_ensino == "ai")     coluna_alvo <- "matriculas_anos_iniciais"
-      else if (input$etapa_ensino == "af")     coluna_alvo <- "matriculas_anos_finais"
-      else if (input$etapa_ensino == "em")     coluna_alvo <- "matriculas_ensino_medio"
+    mapa_faixas <- c(
+      "0_3"     = "matriculas_0_a_3_anos",
+      "4_5"     = "matriculas_4_a_5_anos",
+      "6_10"    = "matriculas_6_a_10_anos",
+      "11_14"   = "matriculas_11_a_14_anos",
+      "15_17"   = "matriculas_15_a_17_anos",
+      "18_mais" = "matriculas_18_anos_ou_mais"
+    )
+    
+    mapa_etapas <- c(
+      "creche"     = "matriculas_creche",
+      "pre_escola" = "matriculas_pre_escola",
+      "ai"         = "matriculas_anos_iniciais",
+      "af"         = "matriculas_anos_finais",
+      "em"         = "matriculas_ensino_medio"
+    )
+    
+    if (length(input$faixa_etaria) > 0) {
+      colunas_alvo <- unname(mapa_faixas[input$faixa_etaria])
+      df$valor_etapa <- rowSums(df[, colunas_alvo, drop = FALSE], na.rm = TRUE)
+    } else if (length(input$etapa_ensino) > 0) {
+      colunas_alvo <- unname(mapa_etapas[input$etapa_ensino])
+      df$valor_etapa <- rowSums(df[, colunas_alvo, drop = FALSE], na.rm = TRUE)
+    } else {
+      df$valor_etapa <- df[["total_educacao_basica"]]
     }
     
-    df$valor_etapa <- df[[coluna_alvo]]
     df
   })
   
@@ -403,10 +433,27 @@ server <- function(input, output, session) {
       "Paraná (Todo o Estado)"
     }
     
+    nomes_faixas <- c(
+      "0_3" = "0 a 3 anos", "4_5" = "4 a 5 anos", "6_10" = "6 a 10 anos",
+      "11_14" = "11 a 14 anos", "15_17" = "15 a 17 anos", "18_mais" = "18+ anos"
+    )
+    nomes_etapas <- c(
+      "creche" = "Creche", "pre_escola" = "Pré-escola",
+      "ai" = "Anos Iniciais", "af" = "Anos Finais", "em" = "Ensino Médio"
+    )
+    
+    txt_recorte <- if (length(input$faixa_etaria) > 0) {
+      paste("Idades:", paste(nomes_faixas[input$faixa_etaria], collapse = " + "))
+    } else if (length(input$etapa_ensino) > 0) {
+      paste("Etapas:", paste(nomes_etapas[input$etapa_ensino], collapse = " + "))
+    } else {
+      "Todas as Etapas"
+    }
+    
     span(
       class = "badge",
       style = "background-color: var(--pr-green-light); color: var(--pr-green-dark); font-size: 0.85rem; padding: 0.4rem 0.75rem; border: 1px solid #C6E2D0;",
-      paste0("Ano: ", input$ano_selecionado, " | ", txt_territorio)
+      paste0("Ano: ", input$ano_selecionado, " | ", txt_territorio, " | ", txt_recorte)
     )
   })
   
