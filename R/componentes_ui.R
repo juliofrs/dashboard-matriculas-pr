@@ -431,8 +431,16 @@ render_kpi_conteudo <- function(indicador, is_total = FALSE) {
     if (indicador$dif_abs < 0) badge_class <- "kpi-badge-negative"
   }
   
+  tem_media <- !is.null(indicador$media_ano) && !is.na(indicador$media_ano)
+  
   tagList(
     div(class = "kpi-value", formatar_numero_br(indicador$valor)),
+    if (tem_media) {
+      div(
+        style = "font-size: 0.80rem; font-weight: 700; color: var(--pr-green-dark); background-color: var(--pr-green-light); padding: 0.22rem 0.5rem; border-radius: 5px; border: 1px solid #C6E2D0; width: fit-content;",
+        paste0("Média / ano: ", formatar_numero_br(round(indicador$media_ano, 0)))
+      )
+    } else NULL,
     div(
       class = paste("kpi-badge", badge_class),
       indicador$label_var
@@ -443,7 +451,10 @@ render_kpi_conteudo <- function(indicador, is_total = FALSE) {
         paste("Participação no recorte:", formatar_percentual_br(indicador$participacao))
       )
     } else {
-      div(class = "kpi-subtext", "Totalização do recorte selecionado")
+      div(
+        class = "kpi-subtext",
+        if (tem_media) "Soma acumulada no período selecionado" else "Totalização do recorte selecionado"
+      )
     }
   )
 }
@@ -460,25 +471,45 @@ render_plotly_ranking <- function(tabela_ordenada, tipo_valor, rede_nome) {
   if (n_linhas >= 3) cores[n_linhas - 2] <- "#15803D" # 3º lugar
   
   if (tipo_valor == "percentual") {
+    tabela$rotulo_barra <- paste0(
+      " ",
+      format(round(tabela$valor_final * 100, 1), big.mark = ".", decimal.mark = ",", nsmall = 1, trim = TRUE),
+      "%"
+    )
     hover_template <- paste0(
       "<b>%{y}</b><br>",
-      "Proporção: <b>%{x:.1%}</b><br>",
-      "Total Matrículas: %{customdata:,}<extra></extra>"
+      "Proporção: <b>%{text}</b><br>",
+      "Total Geral: %{customdata:,.0f}<extra></extra>"
     )
-    eixo_x <- list(title = "Proporção de Matrículas", tickformat = ".0%", range = c(0, max(tabela$valor_final * 1.15, 0.1)))
+    eixo_x <- list(
+      title = "Proporção de Matrículas",
+      tickformat = ".0%",
+      range = c(0, max(tabela$valor_final * 1.18, 0.1))
+    )
   } else {
+    tabela$rotulo_barra <- paste0(
+      " ",
+      format(round(tabela$valor_final, 0), big.mark = ".", decimal.mark = ",", trim = TRUE, scientific = FALSE)
+    )
     hover_template <- paste0(
       "<b>%{y}</b><br>",
-      "Matrículas: <b>%{x:,.0f}</b><br>",
-      "Total Geral: %{customdata:,}<extra></extra>"
+      "Matrículas: <b>%{text}</b><br>",
+      "Total Geral: %{customdata:,.0f}<extra></extra>"
     )
-    eixo_x <- list(title = "Total de Matrículas", separador = ".", range = c(0, max(tabela$valor_final * 1.18, 100)))
+    eixo_x <- list(
+      title = "Total de Matrículas",
+      range = c(0, max(tabela$valor_final * 1.20, 100))
+    )
   }
   
   plot_ly(
     data = tabela,
     x = ~valor_final,
     y = ~municipio,
+    text = ~rotulo_barra,
+    textposition = "outside",
+    textfont = list(size = 11.5, color = "#26332C", family = "Inter, sans-serif"),
+    cliponaxis = FALSE,
     type = "bar",
     orientation = "h",
     marker = list(color = cores),
@@ -486,7 +517,7 @@ render_plotly_ranking <- function(tabela_ordenada, tipo_valor, rede_nome) {
     hovertemplate = hover_template
   ) |>
     layout(
-      margin = list(l = 140, r = 30, t = 20, b = 40),
+      margin = list(l = 140, r = 65, t = 20, b = 40),
       xaxis = eixo_x,
       yaxis = list(title = "", dtick = 1),
       paper_bgcolor = "#FFFFFF",

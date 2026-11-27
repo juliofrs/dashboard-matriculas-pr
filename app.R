@@ -331,7 +331,21 @@ ui <- page_navbar(
     title = "Ranking de Municípios",
     card(
       full_screen = TRUE,
-      card_header("Ranking Municipal Interativo (Top 15 Estadual ou Top 20 Regional)"),
+      card_header(
+        div(
+          style = "display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;",
+          span("Ranking Municipal Interativo (Top 15 Estadual ou Top 20 Regional)"),
+          div(
+            style = "display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 0.85rem;",
+            span(style = "color: var(--text-secondary);", "Agregação dos anos:"),
+            radioButtons(
+              "agregacao_ranking", label = NULL,
+              choices = c("Soma (Total)" = "soma", "Média por Ano" = "media"),
+              selected = "soma", inline = TRUE
+            )
+          )
+        )
+      ),
       plotlyOutput("grafico_ranking", height = "560px")
     )
   ),
@@ -351,7 +365,21 @@ ui <- page_navbar(
     title = "Mapa Interativo",
     card(
       full_screen = TRUE,
-      card_header("Distribuição Espacial das Matrículas no Território Paranaense"),
+      card_header(
+        div(
+          style = "display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;",
+          span("Distribuição Espacial das Matrículas no Território Paranaense"),
+          div(
+            style = "display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 0.85rem;",
+            span(style = "color: var(--text-secondary);", "Agregação dos anos:"),
+            radioButtons(
+              "agregacao_mapa", label = NULL,
+              choices = c("Soma (Total)" = "soma", "Média por Ano" = "media"),
+              selected = "soma", inline = TRUE
+            )
+          )
+        )
+      ),
       leafletOutput("mapa_interativo", height = "600px")
     )
   ),
@@ -361,7 +389,21 @@ ui <- page_navbar(
     title = "Tabela Detalhada",
     card(
       fill = FALSE,
-      card_header("Detalhamento por Município, Redes de Ensino e População IBGE"),
+      card_header(
+        div(
+          style = "display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;",
+          span("Detalhamento por Município, Redes de Ensino e População IBGE"),
+          div(
+            style = "display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 0.85rem;",
+            span(style = "color: var(--text-secondary);", "Agregação dos anos:"),
+            radioButtons(
+              "agregacao_tabela", label = NULL,
+              choices = c("Soma (Total)" = "soma", "Média por Ano" = "media"),
+              selected = "soma", inline = TRUE
+            )
+          )
+        )
+      ),
       DTOutput("tabela_dinamica")
     )
   ),
@@ -403,37 +445,37 @@ server <- function(input, output, session) {
   
   # Botão Restaurar Filtros de Matrículas
   observeEvent(input$limpar_filtros, {
-    updateSelectInput(session, "ano_selecionado", selected = max(lista_anos))
-    updateSelectInput(session, "regiao_ppa", selected = "todas")
-    updateSelectInput(session, "nre_selecionado", selected = "todos")
+    updateSelectizeInput(session, "ano_selecionado", selected = max(lista_anos))
+    updateSelectizeInput(session, "regiao_ppa", selected = character(0))
+    updateSelectizeInput(session, "nre_selecionado", selected = character(0))
     updateSelectizeInput(session, "municipios_historico", selected = character(0))
     updateSelectizeInput(session, "etapa_ensino", selected = character(0))
     updateSelectizeInput(session, "faixa_etaria", selected = character(0))
-    updateSelectInput(session, "rede_selecionada", selected = "total")
+    updateSelectizeInput(session, "rede_selecionada", selected = character(0))
     updateRadioButtons(session, "tipo_valor", selected = "absoluto")
   })
   
-  # Cascata de Seletores: PPA -> NRE
+  # Cascata de Seletores Múltiplos: PPA(s) -> NRE(s)
   observeEvent(input$regiao_ppa, {
-    if (input$regiao_ppa == "todas") {
+    if (length(input$regiao_ppa) == 0) {
       nres_disponiveis <- lista_nre
     } else {
-      nres_disponiveis <- sort(unique(na.omit(dados_matriculas$nome_nre[dados_matriculas$regiao_ppa == input$regiao_ppa])))
+      nres_disponiveis <- sort(unique(na.omit(dados_matriculas$nome_nre[dados_matriculas$regiao_ppa %in% input$regiao_ppa])))
     }
-    sel_atual <- if (input$nre_selecionado %in% nres_disponiveis) input$nre_selecionado else "todos"
-    updateSelectInput(session, "nre_selecionado", choices = c("Todos os NREs" = "todos", nres_disponiveis), selected = sel_atual)
-  }, ignoreInit = TRUE)
+    sel_atual <- intersect(input$nre_selecionado, nres_disponiveis)
+    updateSelectizeInput(session, "nre_selecionado", choices = nres_disponiveis, selected = sel_atual)
+  }, ignoreNULL = FALSE, ignoreInit = TRUE)
   
-  # Cascata de Seletores: NRE/PPA -> Municípios
+  # Cascata de Seletores Múltiplos: PPA(s)/NRE(s) -> Município(s)
   observeEvent(list(input$regiao_ppa, input$nre_selecionado), {
     df_muni_filt <- dados_matriculas
-    if (input$regiao_ppa != "todas") df_muni_filt <- df_muni_filt |> filter(regiao_ppa == input$regiao_ppa)
-    if (input$nre_selecionado != "todos") df_muni_filt <- df_muni_filt |> filter(nome_nre == input$nre_selecionado)
+    if (length(input$regiao_ppa) > 0) df_muni_filt <- df_muni_filt |> filter(regiao_ppa %in% input$regiao_ppa)
+    if (length(input$nre_selecionado) > 0) df_muni_filt <- df_muni_filt |> filter(nome_nre %in% input$nre_selecionado)
     
     munis_disp <- sort(unique(df_muni_filt$municipio))
     sel_existente <- intersect(input$municipios_historico, munis_disp)
     updateSelectizeInput(session, "municipios_historico", choices = munis_disp, selected = sel_existente, server = TRUE)
-  }, ignoreInit = TRUE)
+  }, ignoreNULL = FALSE, ignoreInit = TRUE)
   
   # Exclusividade mútua entre Etapa de Ensino e Faixa Etária (suportando múltiplas escolhas)
   observeEvent(input$etapa_ensino, {
@@ -482,35 +524,56 @@ server <- function(input, output, session) {
     df
   })
   
+  # Garante fallback para o ano mais recente caso o usuário apague todos os anos
+  anos_ativos <- reactive({
+    if (length(input$ano_selecionado) > 0) {
+      sort(unique(as.numeric(input$ano_selecionado)), decreasing = TRUE)
+    } else {
+      max(lista_anos)
+    }
+  })
+  
   dados_ano_consolidados <- reactive({
     consolidar_matriculas_rede(
       dados_reativos(), 
-      ano_filtro   = as.numeric(input$ano_selecionado),
-      nre_filtro   = input$nre_selecionado,
-      ppa_filtro   = input$regiao_ppa,
-      munis_filtro = input$municipios_historico
+      anos_filtro  = anos_ativos(),
+      nres_filtro  = input$nre_selecionado,
+      ppas_filtro  = input$regiao_ppa,
+      munis_filtro = input$municipios_historico,
+      modo_agregacao = "soma"
     )
   })
   
   tabela_metrica_final <- reactive({
     calcular_metrica_final(
       dados_ano_consolidados(),
-      rede_selecionada = input$rede_selecionada,
+      redes_selecionadas = input$rede_selecionada,
       tipo_valor = input$tipo_valor
     )
   })
   
   output$badge_contexto_ativo <- renderUI({
-    txt_territorio <- if (!is.null(input$municipios_historico) && length(input$municipios_historico) > 0) {
+    anos_sel <- sort(anos_ativos())
+    txt_anos <- if (length(anos_sel) == 1) {
+      paste("Ano:", anos_sel)
+    } else {
+      paste0("Anos (", length(anos_sel), "): ", paste(anos_sel, collapse = ", "))
+    }
+    
+    txt_territorio <- if (length(input$municipios_historico) > 0) {
       if (length(input$municipios_historico) <= 3) {
         paste("Município(s):", paste(input$municipios_historico, collapse = ", "))
       } else {
         sprintf("%d municípios selecionados", length(input$municipios_historico))
       }
-    } else if (input$nre_selecionado != "todos") {
-      paste("NRE:", input$nre_selecionado)
-    } else if (input$regiao_ppa != "todas") {
-      paste("PPA:", input$regiao_ppa)
+    } else if (length(input$nre_selecionado) > 0) {
+      if (length(input$nre_selecionado) <= 2) {
+        paste("NRE(s):", paste(input$nre_selecionado, collapse = ", "))
+      } else {
+        sprintf("%d NREs selecionados", length(input$nre_selecionado))
+      }
+    } else if (length(input$regiao_ppa) > 0) {
+      paste("PPA(s):", paste(input$regiao_ppa, collapse = ", "))
     } else {
       "Paraná (Todo o Estado)"
     }
@@ -535,16 +598,16 @@ server <- function(input, output, session) {
     span(
       class = "badge",
       style = "background-color: var(--pr-green-light); color: var(--pr-green-dark); font-size: 0.85rem; padding: 0.4rem 0.75rem; border: 1px solid #C6E2D0;",
-      paste0("Ano: ", input$ano_selecionado, " | ", txt_territorio, " | ", txt_recorte)
+      paste0(txt_anos, " | ", txt_territorio, " | ", txt_recorte)
     )
   })
   
   kpis_calculados <- reactive({
     calcular_kpis_executivos(
       dados_reativos(),
-      ano_filtro   = as.numeric(input$ano_selecionado),
-      nre_filtro   = input$nre_selecionado,
-      ppa_filtro   = input$regiao_ppa,
+      anos_filtro  = anos_ativos(),
+      nres_filtro  = input$nre_selecionado,
+      ppas_filtro  = input$regiao_ppa,
       munis_filtro = input$municipios_historico
     )
   })
@@ -558,9 +621,9 @@ server <- function(input, output, session) {
   
   output$grafico_vg_historico <- renderPlotly({
     df_todos <- dados_reativos()
-    if (input$regiao_ppa != "todas") df_todos <- df_todos |> filter(regiao_ppa == input$regiao_ppa)
-    if (input$nre_selecionado != "todos") df_todos <- df_todos |> filter(nome_nre == input$nre_selecionado)
-    if (!is.null(input$municipios_historico) && length(input$municipios_historico) > 0) {
+    if (length(input$regiao_ppa) > 0) df_todos <- df_todos |> filter(regiao_ppa %in% input$regiao_ppa)
+    if (length(input$nre_selecionado) > 0) df_todos <- df_todos |> filter(nome_nre %in% input$nre_selecionado)
+    if (length(input$municipios_historico) > 0) {
       df_todos <- df_todos |> filter(municipio %in% input$municipios_historico)
     }
     
@@ -621,137 +684,136 @@ server <- function(input, output, session) {
       )
   })
   
+  # Helper para formatar o nome da(s) rede(s) selecionada(s) nos rótulos
+  rotulo_redes_ativas <- reactive({
+    if (length(input$rede_selecionada) == 0) return("Total")
+    mapa_nomes <- c(
+      "publico" = "Rede Pública", "estadual" = "Estadual",
+      "municipal" = "Municipal", "federal" = "Federal", "privada" = "Privada"
+    )
+    paste(mapa_nomes[input$rede_selecionada], collapse = " + ")
+  })
+  
   output$grafico_ranking <- renderPlotly({
-    qtd_linhas <- ifelse(input$regiao_ppa == "todas" && input$nre_selecionado == "todos", 15, 20)
-    metricas <- tabela_metrica_final() |>
+    qtd_linhas <- ifelse(length(input$regiao_ppa) == 0 && length(input$nre_selecionado) == 0, 15, 20)
+    
+    dados_rank <- consolidar_matriculas_rede(
+      dados_reativos(),
+      anos_filtro    = anos_ativos(),
+      nres_filtro    = input$nre_selecionado,
+      ppas_filtro    = input$regiao_ppa,
+      munis_filtro   = input$municipios_historico,
+      modo_agregacao = input$agregacao_ranking
+    )
+    
+    metricas <- calcular_metrica_final(
+      dados_rank,
+      redes_selecionadas = input$rede_selecionada,
+      tipo_valor         = input$tipo_valor
+    ) |>
       arrange(desc(valor_final)) |>
       head(qtd_linhas)
     
-    render_plotly_ranking(metricas, input$tipo_valor, tools::toTitleCase(input$rede_selecionada))
+    render_plotly_ranking(metricas, input$tipo_valor, rotulo_redes_ativas())
   })
   
   output$grafico_historico <- renderPlotly({
     df_todos <- dados_reativos()
     
-    resumo_estado <- df_todos |>
-      group_by(ano, rede) |>
-      summarise(valor_etapa = sum(valor_etapa, na.rm = TRUE), .groups = 'drop') |>
-      pivot_wider(names_from = rede, values_from = valor_etapa, values_fill = 0) |> clean_names()
-    
-    if (!"federal" %in% names(resumo_estado))   resumo_estado$federal   <- 0
-    if (!"municipal" %in% names(resumo_estado)) resumo_estado$municipal <- 0
-    if (!"estadual" %in% names(resumo_estado))  resumo_estado$estadual  <- 0
-    if (!"privada" %in% names(resumo_estado))   resumo_estado$privada   <- 0
-    
-    resumo_estado <- resumo_estado |> mutate(publico = estadual + municipal + federal, total = publico + privada)
-    resumo_estado$valor_base <- case_when(
-      input$rede_selecionada == "publico"   ~ resumo_estado$publico,
-      input$rede_selecionada == "estadual"  ~ resumo_estado$estadual,
-      input$rede_selecionada == "municipal" ~ resumo_estado$municipal,
-      input$rede_selecionada == "federal"   ~ resumo_estado$federal,
-      input$rede_selecionada == "privada"   ~ resumo_estado$privada,
-      TRUE                                  ~ resumo_estado$total
-    )
-    resumo_estado$valor_final <- if (input$tipo_valor == "percentual" && input$rede_selecionada != "total") {
-      ifelse(resumo_estado$total == 0, 0, resumo_estado$valor_base / resumo_estado$total)
-    } else {
-      as.numeric(resumo_estado$valor_base)
-    }
-    
-    df_plot <- resumo_estado |> mutate(local = "PARANÁ (Total Estadual)") |> select(ano, local, valor_final)
-    
-    if (input$regiao_ppa != "todas") {
-      resumo_ppa <- df_todos |> filter(regiao_ppa == input$regiao_ppa) |>
-        group_by(ano, rede) |> summarise(valor_etapa = sum(valor_etapa, na.rm = TRUE), .groups = 'drop') |>
-        pivot_wider(names_from = rede, values_from = valor_etapa, values_fill = 0) |> clean_names()
-      if (!"federal" %in% names(resumo_ppa))   resumo_ppa$federal   <- 0
-      if (!"municipal" %in% names(resumo_ppa)) resumo_ppa$municipal <- 0
-      if (!"estadual" %in% names(resumo_ppa))  resumo_ppa$estadual  <- 0
-      if (!"privada" %in% names(resumo_ppa))   resumo_ppa$privada   <- 0
-      resumo_ppa <- resumo_ppa |> mutate(publico = estadual + municipal + federal, total = publico + privada)
-      resumo_ppa$valor_base <- case_when(
-        input$rede_selecionada == "publico"   ~ resumo_ppa$publico,
-        input$rede_selecionada == "estadual"  ~ resumo_ppa$estadual,
-        input$rede_selecionada == "municipal" ~ resumo_ppa$municipal,
-        input$rede_selecionada == "federal"   ~ resumo_ppa$federal,
-        input$rede_selecionada == "privada"   ~ resumo_ppa$privada,
-        TRUE                                  ~ resumo_ppa$total
-      )
-      resumo_ppa$valor_final <- if (input$tipo_valor == "percentual" && input$rede_selecionada != "total") {
-        ifelse(resumo_ppa$total == 0, 0, resumo_ppa$valor_base / resumo_ppa$total)
-      } else as.numeric(resumo_ppa$valor_base)
+    # Helper interno para consolidar série histórica (2016-2025) por qualquer recorte territorial
+    preparar_serie <- function(df_sub, agrupar_por = NULL, prefixo = "") {
+      if (is.null(agrupar_por)) {
+        res <- df_sub |>
+          group_by(ano, rede) |>
+          summarise(valor_etapa = sum(valor_etapa, na.rm = TRUE), .groups = "drop") |>
+          pivot_wider(names_from = rede, values_from = valor_etapa, values_fill = 0) |>
+          clean_names()
+        res$local <- prefixo
+      } else {
+        res <- df_sub |>
+          group_by(ano, local_raw = .data[[agrupar_por]], rede) |>
+          summarise(valor_etapa = sum(valor_etapa, na.rm = TRUE), .groups = "drop") |>
+          pivot_wider(names_from = rede, values_from = valor_etapa, values_fill = 0) |>
+          clean_names()
+        res$local <- paste0(prefixo, res$local_raw)
+      }
       
-      df_plot <- bind_rows(df_plot, resumo_ppa |> mutate(local = paste0("Região PPA ", input$regiao_ppa)) |> select(ano, local, valor_final))
-    }
-    
-    if (input$nre_selecionado != "todos") {
-      resumo_nre <- df_todos |> filter(nome_nre == input$nre_selecionado) |>
-        group_by(ano, rede) |> summarise(valor_etapa = sum(valor_etapa, na.rm = TRUE), .groups = 'drop') |>
-        pivot_wider(names_from = rede, values_from = valor_etapa, values_fill = 0) |> clean_names()
-      if (!"federal" %in% names(resumo_nre))   resumo_nre$federal   <- 0
-      if (!"municipal" %in% names(resumo_nre)) resumo_nre$municipal <- 0
-      if (!"estadual" %in% names(resumo_nre))  resumo_nre$estadual  <- 0
-      if (!"privada" %in% names(resumo_nre))   resumo_nre$privada   <- 0
-      resumo_nre <- resumo_nre |> mutate(publico = estadual + municipal + federal, total = publico + privada)
-      resumo_nre$valor_base <- case_when(
-        input$rede_selecionada == "publico"   ~ resumo_nre$publico,
-        input$rede_selecionada == "estadual"  ~ resumo_nre$estadual,
-        input$rede_selecionada == "municipal" ~ resumo_nre$municipal,
-        input$rede_selecionada == "federal"   ~ resumo_nre$federal,
-        input$rede_selecionada == "privada"   ~ resumo_nre$privada,
-        TRUE                                  ~ resumo_nre$total
-      )
-      resumo_nre$valor_final <- if (input$tipo_valor == "percentual" && input$rede_selecionada != "total") {
-        ifelse(resumo_nre$total == 0, 0, resumo_nre$valor_base / resumo_nre$total)
-      } else as.numeric(resumo_nre$valor_base)
+      if (!"federal" %in% names(res))   res$federal   <- 0
+      if (!"municipal" %in% names(res)) res$municipal <- 0
+      if (!"estadual" %in% names(res))  res$estadual  <- 0
+      if (!"privada" %in% names(res))   res$privada   <- 0
       
-      df_plot <- bind_rows(df_plot, resumo_nre |> mutate(local = paste0("NRE ", input$nre_selecionado)) |> select(ano, local, valor_final))
-    }
-    
-    if (!is.null(input$municipios_historico) && length(input$municipios_historico) > 0) {
-      df_muni <- df_todos |> filter(municipio %in% input$municipios_historico) |>
-        group_by(ano, municipio, rede) |> summarise(valor_etapa = sum(valor_etapa, na.rm = TRUE), .groups = 'drop') |>
-        pivot_wider(names_from = rede, values_from = valor_etapa, values_fill = 0) |> clean_names()
-      if (!"federal" %in% names(df_muni))   df_muni$federal   <- 0
-      if (!"municipal" %in% names(df_muni)) df_muni$municipal <- 0
-      if (!"estadual" %in% names(df_muni))  df_muni$estadual  <- 0
-      if (!"privada" %in% names(df_muni))   df_muni$privada   <- 0
-      df_muni <- df_muni |> mutate(publico = estadual + municipal + federal, total = publico + privada)
-      df_muni$valor_base <- case_when(
-        input$rede_selecionada == "publico"   ~ df_muni$publico,
-        input$rede_selecionada == "estadual"  ~ df_muni$estadual,
-        input$rede_selecionada == "municipal" ~ df_muni$municipal,
-        input$rede_selecionada == "federal"   ~ df_muni$federal,
-        input$rede_selecionada == "privada"   ~ df_muni$privada,
-        TRUE                                  ~ df_muni$total
-      )
-      df_muni$valor_final <- if (input$tipo_valor == "percentual" && input$rede_selecionada != "total") {
-        ifelse(df_muni$total == 0, 0, df_muni$valor_base / df_muni$total)
-      } else as.numeric(df_muni$valor_base)
+      res <- res |>
+        mutate(
+          publico = estadual + municipal + federal,
+          total   = publico + privada
+        )
       
-      df_plot <- bind_rows(df_plot, df_muni |> rename(local = municipio) |> select(ano, local, valor_final))
+      calcular_metrica_final(
+        res,
+        redes_selecionadas = input$rede_selecionada,
+        tipo_valor         = input$tipo_valor
+      ) |>
+        select(ano, local, valor_final)
     }
     
-    render_plotly_historico(df_plot, input$tipo_valor, tools::toTitleCase(input$rede_selecionada))
+    # 1. Série base do Estado (sempre exibida como referência)
+    df_plot <- preparar_serie(df_todos, agrupar_por = NULL, prefixo = "PARANÁ (Total Estadual)")
+    
+    # 2. Séries individuais para cada Macrorregião PPA selecionada
+    if (length(input$regiao_ppa) > 0) {
+      df_ppa <- df_todos |> filter(regiao_ppa %in% input$regiao_ppa)
+      df_plot <- bind_rows(df_plot, preparar_serie(df_ppa, agrupar_por = "regiao_ppa", prefixo = "Região PPA "))
+    }
+    
+    # 3. Séries individuais para cada NRE selecionado
+    if (length(input$nre_selecionado) > 0) {
+      df_nre <- df_todos |> filter(nome_nre %in% input$nre_selecionado)
+      df_plot <- bind_rows(df_plot, preparar_serie(df_nre, agrupar_por = "nome_nre", prefixo = "NRE "))
+    }
+    
+    # 4. Séries individuais para cada Município selecionado
+    if (length(input$municipios_historico) > 0) {
+      df_muni <- df_todos |> filter(municipio %in% input$municipios_historico)
+      df_plot <- bind_rows(df_plot, preparar_serie(df_muni, agrupar_por = "municipio", prefixo = ""))
+    }
+    
+    render_plotly_historico(df_plot, input$tipo_valor, rotulo_redes_ativas())
   })
   
   output$mapa_interativo <- renderLeaflet({
-    metricas <- tabela_metrica_final() |> select(codigo_municipio, municipio, valor_final)
+    dados_mapa_cons <- consolidar_matriculas_rede(
+      dados_reativos(),
+      anos_filtro    = anos_ativos(),
+      nres_filtro    = input$nre_selecionado,
+      ppas_filtro    = input$regiao_ppa,
+      munis_filtro   = input$municipios_historico,
+      modo_agregacao = input$agregacao_mapa
+    )
     
-    tem_filtro_muni <- !is.null(input$municipios_historico) && length(input$municipios_historico) > 0
-    if (input$regiao_ppa != "todas" || input$nre_selecionado != "todos" || tem_filtro_muni) {
+    metricas <- calcular_metrica_final(
+      dados_mapa_cons,
+      redes_selecionadas = input$rede_selecionada,
+      tipo_valor         = input$tipo_valor
+    ) |> select(codigo_municipio, municipio, valor_final)
+    
+    tem_filtro_terr <- length(input$regiao_ppa) > 0 || length(input$nre_selecionado) > 0 || length(input$municipios_historico) > 0
+    if (tem_filtro_terr) {
       mapa_pr_dados <- mapa_pr |> inner_join(metricas, by = c("code_muni" = "codigo_municipio"))
     } else {
       mapa_pr_dados <- mapa_pr |> left_join(metricas, by = c("code_muni" = "codigo_municipio"))
       mapa_pr_dados$valor_final[is.na(mapa_pr_dados$valor_final)] <- 0
     }
     
+    nome_rede <- rotulo_redes_ativas()
+    sufixo_agreg <- if (input$agregacao_mapa == "media" && length(anos_ativos()) > 1) " (Média/Ano)" else ""
+    
     if (input$tipo_valor == "percentual") {
       pal <- colorNumeric("YlGn", domain = c(0, 1), na.color = "transparent")
-      popup_texto <- sprintf("<strong>%s</strong><br/>%s: <strong>%s</strong> matrículas", 
-                             mapa_pr_dados$name_muni, tools::toTitleCase(input$rede_selecionada), 
-                             format(mapa_pr_dados$valor_final, big.mark = ".", decimal.mark = ","))
-      titulo_legenda <- paste("<strong>% de", tools::toTitleCase(input$rede_selecionada), "</strong>")
+      popup_texto <- sprintf("<strong>%s</strong><br/>%s%s: <strong>%s%%</strong>", 
+                             mapa_pr_dados$name_muni, nome_rede, sufixo_agreg,
+                             format(round(mapa_pr_dados$valor_final * 100, 1), big.mark = ".", decimal.mark = ",", nsmall = 1))
+      titulo_legenda <- paste0("<strong>% de ", nome_rede, sufixo_agreg, "</strong>")
       
       leaflet(mapa_pr_dados) |>
         addProviderTiles(providers$Esri.WorldGrayCanvas, group = "Cinza Minimalista (Padrão)") |>
@@ -767,9 +829,10 @@ server <- function(input, output, session) {
       d_max <- max(mapa_pr_dados$valor_final, na.rm = TRUE)
       if (d_min == d_max) d_max <- d_min + 1
       pal <- colorNumeric("Greens", domain = c(d_min, d_max), na.color = "transparent")
-      popup_texto <- sprintf("<strong>%s</strong><br/>%s: <strong>%s</strong> matrículas", 
-                             mapa_pr_dados$name_muni, tools::toTitleCase(input$rede_selecionada), format(mapa_pr_dados$valor_final, big.mark = ".", decimal.mark = ","))
-      titulo_legenda <- paste("<strong>Total:", tools::toTitleCase(input$rede_selecionada), "</strong>")
+      popup_texto <- sprintf("<strong>%s</strong><br/>%s%s: <strong>%s</strong> matrículas", 
+                             mapa_pr_dados$name_muni, nome_rede, sufixo_agreg,
+                             format(round(mapa_pr_dados$valor_final, 0), big.mark = ".", decimal.mark = ","))
+      titulo_legenda <- paste0("<strong>", nome_rede, sufixo_agreg, "</strong>")
       
       leaflet(mapa_pr_dados) |>
         addProviderTiles(providers$Esri.WorldGrayCanvas, group = "Cinza Minimalista (Padrão)") |>
@@ -793,7 +856,14 @@ server <- function(input, output, session) {
   })
   
   output$tabela_dinamica <- renderDT({
-    tabela_larga <- dados_ano_consolidados()
+    tabela_larga <- consolidar_matriculas_rede(
+      dados_reativos(),
+      anos_filtro    = anos_ativos(),
+      nres_filtro    = input$nre_selecionado,
+      ppas_filtro    = input$regiao_ppa,
+      munis_filtro   = input$municipios_historico,
+      modo_agregacao = input$agregacao_tabela
+    )
     
     tabela_municipios <- tabela_larga |>
       select(municipio, estadual, municipal, federal, publico, privada, total, populacao_2024) |>
@@ -807,18 +877,28 @@ server <- function(input, output, session) {
     val_tot  <- sum(tabela_municipios$total, na.rm = TRUE)
     val_pop  <- sum(tabela_municipios$populacao_2024, na.rm = TRUE)
     
-    nome_linha_fixa <- if (!is.null(input$municipios_historico) && length(input$municipios_historico) > 0) {
+    sufixo_tab <- if (input$agregacao_tabela == "media" && length(anos_ativos()) > 1) " — Média/Ano" else ""
+    
+    nome_linha_fixa <- if (length(input$municipios_historico) > 0) {
       if (length(input$municipios_historico) == 1) {
-        paste0(input$municipios_historico[1], " (Município Selecionado)")
+        paste0(input$municipios_historico[1], " (Município Selecionado", sufixo_tab, ")")
       } else {
-        sprintf("Municípios Selecionados (%d)", length(input$municipios_historico))
+        sprintf("Municípios Selecionados (%d%s)", length(input$municipios_historico), sufixo_tab)
       }
-    } else if (input$nre_selecionado != "todos") {
-      paste0("NRE ", input$nre_selecionado, " (Total Regional)")
-    } else if (input$regiao_ppa != "todas") {
-      paste0("Região PPA ", input$regiao_ppa, " (Total Macrorregional)")
+    } else if (length(input$nre_selecionado) > 0) {
+      if (length(input$nre_selecionado) == 1) {
+        paste0("NRE ", input$nre_selecionado[1], " (Total Regional", sufixo_tab, ")")
+      } else {
+        sprintf("NREs Selecionados (%d%s)", length(input$nre_selecionado), sufixo_tab)
+      }
+    } else if (length(input$regiao_ppa) > 0) {
+      if (length(input$regiao_ppa) == 1) {
+        paste0("Região PPA ", input$regiao_ppa[1], " (Total Macrorregional", sufixo_tab, ")")
+      } else {
+        sprintf("Regiões PPA Selecionadas (%d%s)", length(input$regiao_ppa), sufixo_tab)
+      }
     } else {
-      "PARANÁ (Total Estadual)"
+      paste0("PARANÁ (Total Estadual", sufixo_tab, ")")
     }
     
     if (input$tipo_valor == "percentual") {
