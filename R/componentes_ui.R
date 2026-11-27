@@ -41,27 +41,112 @@ estilos_customizados <- function() {
       }
       
       .navbar {
-        background-color: var(--pr-green-dark) !important;
-        border-bottom: 2px solid var(--pr-green-main);
-        box-shadow: 0 2px 4px rgba(0,0,0,0.08);
-      }
-      
-      .navbar .navbar-brand {
-        color: #FFFFFF !important;
-        font-weight: 700;
-        letter-spacing: -0.02em;
-        font-size: 1.15rem;
-      }
-      
-      .seed-logo-right {
+      background-color: var(--pr-green-dark) !important;
+      border-bottom: 2px solid var(--pr-green-main);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+      padding-top: 0.5rem;
+      padding-bottom: 0.5rem;
+    }
+
+    .navbar > .container-fluid {
+      display: flex;
+      align-items: center;
+    }
+
+    .navbar .navbar-brand {
+      color: #FFFFFF !important;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-size: 1.18rem;
+      margin-left: 0.5rem;
+      padding-top: 0;
+      padding-bottom: 0;
+      display: flex;
+      align-items: center;
+    }
+
+    /* Contêiner centralizado das abas com visual de barra segmentada */
+    .navbar .navbar-nav {
+      align-items: center;
+      gap: 6px;
+      background-color: rgba(0, 0, 0, 0.18);
+      padding: 4px 6px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    /* Divisória sutil entre abas */
+    .navbar .navbar-nav > .nav-item:not(:last-child):not(.nav-spacer) {
+      position: relative;
+    }
+
+    .navbar .navbar-nav > .nav-item:not(:last-child):not(.nav-spacer)::after {
+      content: '';
+      position: absolute;
+      right: -3px;
+      top: 22%;
+      height: 56%;
+      width: 1px;
+      background-color: rgba(255, 255, 255, 0.18);
+    }
+
+    /* Estilo de botão para cada aba */
+    .navbar .nav-link {
+      color: #D1FAE5 !important;
+      font-weight: 500;
+      font-size: 0.88rem;
+      padding: 0.42rem 0.85rem !important;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .navbar .nav-link:hover {
+      color: #FFFFFF !important;
+      background-color: rgba(255, 255, 255, 0.10);
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+
+    /* Estado de botão pressionado na aba selecionada */
+    .navbar .nav-link.active,
+    .navbar .nav-item .nav-link.active {
+      color: #FFFFFF !important;
+      font-weight: 600;
+      background-color: #0B351C !important;
+      border: 1px solid rgba(167, 243, 208, 0.45) !important;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.12);
+      transform: translateY(1px);
+    }
+
+    /* Remove o sublinhado padrão do tema flatly na aba ativa */
+    .navbar .nav-link.active::after,
+    .navbar .nav-link::before {
+      display: none !important;
+    }
+
+    /* Logotipo SEED-PR à direita com respiro da borda da tela */
+    .seed-logo-right {
       display: flex;
       align-items: center;
       background: transparent;
-      padding: 2px 4px;
+      padding: 2px 6px;
+      margin-right: 1.5rem;
+    }
+    
+    .navbar .navbar-collapse {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
     }
 
+    .navbar .navbar-nav > .nav-item:last-child {
+      background: transparent !important;
+    }
+    
     .seed-logo-right img {
-      height: 82px;
+      height: 54px;
       width: auto !important;
       max-width: none !important;
       display: block;
@@ -69,25 +154,24 @@ estilos_customizados <- function() {
     }
 
     @media (max-width: 991px) {
-      .seed-logo-right {
+      .navbar .navbar-nav {
+        background-color: transparent;
+        border: none;
+        align-items: flex-start;
         margin-top: 8px;
+      }
+      .navbar .navbar-nav > .nav-item::after {
+        display: none;
+      }
+      .seed-logo-right {
+        margin-top: 10px;
+        margin-right: 0;
         width: fit-content;
       }
       .seed-logo-right img {
         height: 44px;
       }
     }
-      
-      .nav-link {
-        color: #D1FAE5 !important;
-        font-weight: 500;
-        transition: all 0.2s ease;
-      }
-      
-      .nav-link:hover, .nav-link.active {
-        color: #FFFFFF !important;
-        font-weight: 600;
-      }
       
       /* Previne compressão vertical de cards e layouts em páginas com rolagem */
       .bslib-page-navbar .tab-content,

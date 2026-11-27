@@ -101,7 +101,7 @@ src_logo_seed <- carregar_logo_seed_base64()
 
 ui <- page_navbar(
   id = "nav_principal",
-  title = "Educação Básica em Dados | Paraná",
+  title = "Educação Básica em Dados",
   window_title = "Educação Básica em Dados | Paraná",
   fillable = FALSE,
   theme = bs_theme(
@@ -201,6 +201,9 @@ ui <- page_navbar(
       fundeb_sidebar_ui("fundeb", lista_anos_fundeb)
     )
   ),
+  
+  # Espaçador esquerdo para centralizar o bloco de abas entre o título e o logotipo
+  nav_spacer(),
   
   # --- ABA 1: VISÃO GERAL ---
   nav_panel(
