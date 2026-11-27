@@ -65,25 +65,46 @@ estilos_customizados <- function() {
       align-items: center;
     }
 
-    /* Contêiner centralizado das abas com visual de barra segmentada */
+    /* Barra de navegação ocupa largura total mantendo itens alinhados ao centro */
     .navbar .navbar-nav {
+      width: 100%;
       align-items: center;
-      gap: 6px;
-      background-color: rgba(0, 0, 0, 0.18);
-      padding: 4px 6px;
-      border-radius: 9px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      gap: 0;
+      background: transparent !important;
+      border: none !important;
+      padding: 0;
     }
 
-    /* Divisória sutil entre abas */
-    .navbar .navbar-nav > .nav-item:not(:last-child):not(.nav-spacer) {
+    /* Caixa segmentada envolve APENAS os 6 itens de aba (2º ao 7º filho de .navbar-nav) */
+    .navbar .navbar-nav > .nav-item:nth-child(n+2):nth-child(-n+7) {
+      background-color: rgba(0, 0, 0, 0.22);
+      padding: 4px 3px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
       position: relative;
     }
 
-    .navbar .navbar-nav > .nav-item:not(:last-child):not(.nav-spacer)::after {
+    /* Borda esquerda arredondada na primeira aba (Visão Geral) */
+    .navbar .navbar-nav > .nav-item:nth-child(2) {
+      padding-left: 5px;
+      border-left: 1px solid rgba(255, 255, 255, 0.14);
+      border-top-left-radius: 9px;
+      border-bottom-left-radius: 9px;
+    }
+
+    /* Borda direita arredondada na última aba (Financiamento FUNDEB) */
+    .navbar .navbar-nav > .nav-item:nth-child(7) {
+      padding-right: 5px;
+      border-right: 1px solid rgba(255, 255, 255, 0.14);
+      border-top-right-radius: 9px;
+      border-bottom-right-radius: 9px;
+    }
+
+    /* Divisória vertical sutil entre cada aba */
+    .navbar .navbar-nav > .nav-item:nth-child(n+2):nth-child(-n+6)::after {
       content: '';
       position: absolute;
-      right: -3px;
+      right: 0;
       top: 22%;
       height: 56%;
       width: 1px;
@@ -125,28 +146,17 @@ estilos_customizados <- function() {
       display: none !important;
     }
 
-    /* Logotipo SEED-PR à direita com respiro da borda da tela */
+    /* Logotipo SEED-PR livre fora da caixa das abas, maior e com margem da borda direita */
     .seed-logo-right {
       display: flex;
       align-items: center;
       background: transparent;
-      padding: 2px 6px;
+      padding: 2px 4px;
       margin-right: 1.5rem;
     }
-    
-    .navbar .navbar-collapse {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      width: 100%;
-    }
 
-    .navbar .navbar-nav > .nav-item:last-child {
-      background: transparent !important;
-    }
-    
     .seed-logo-right img {
-      height: 54px;
+      height: 68px;
       width: auto !important;
       max-width: none !important;
       display: block;
@@ -155,13 +165,16 @@ estilos_customizados <- function() {
 
     @media (max-width: 991px) {
       .navbar .navbar-nav {
-        background-color: transparent;
-        border: none;
         align-items: flex-start;
         margin-top: 8px;
       }
+      .navbar .navbar-nav > .nav-item:nth-child(n+2):nth-child(-n+7) {
+        background-color: transparent;
+        border: none;
+        padding: 2px 0;
+      }
       .navbar .navbar-nav > .nav-item::after {
-        display: none;
+        display: none !important;
       }
       .seed-logo-right {
         margin-top: 10px;
@@ -169,7 +182,7 @@ estilos_customizados <- function() {
         width: fit-content;
       }
       .seed-logo-right img {
-        height: 44px;
+        height: 52px;
       }
     }
       
