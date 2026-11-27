@@ -355,30 +355,44 @@ render_plotly_ranking <- function(tabela_ordenada, tipo_valor, rede_nome) {
 
 # Gráfico Interativo de Evolução Histórica (Plotly)
 render_plotly_historico <- function(df_plot, tipo_valor, rede_nome) {
+  df_dados <- df_plot
+  
   if (tipo_valor == "percentual") {
-    hover_template <- paste0("<b>%{fullData.name}</b><br>Ano %{x}: <b>%{y:.1%}</b><extra></extra>")
+    df_dados$rotulo_ponto <- paste0(
+      format(round(df_dados$valor_final * 100, 1), big.mark = ".", decimal.mark = ",", nsmall = 1, trim = TRUE),
+      "%"
+    )
+    hover_template <- paste0("<b>%{fullData.name}</b><br>Ano %{x}: <b>%{text}</b><extra></extra>")
     eixo_y <- list(title = paste("Proporção (", rede_nome, ")"), tickformat = ".1%")
   } else {
-    hover_template <- paste0("<b>%{fullData.name}</b><br>Ano %{x}: <b>%{y:,.0f}</b> matrículas<extra></extra>")
+    df_dados$rotulo_ponto <- format(
+      round(df_dados$valor_final, 0),
+      big.mark = ".", decimal.mark = ",", trim = TRUE, scientific = FALSE
+    )
+    hover_template <- paste0("<b>%{fullData.name}</b><br>Ano %{x}: <b>%{text}</b> matrículas<extra></extra>")
     eixo_y <- list(title = paste("Total de Matrículas (", rede_nome, ")"))
   }
   
   plot_ly(
-    data = df_plot,
+    data = df_dados,
     x = ~ano,
     y = ~valor_final,
     color = ~local,
+    text = ~rotulo_ponto,
     type = "scatter",
-    mode = "lines+markers",
+    mode = "lines+markers+text",
+    textposition = "top center",
+    textfont = list(size = 11, color = "#26332C"),
+    cliponaxis = FALSE,
     marker = list(size = 8),
     line = list(width = 2.5),
     hovertemplate = hover_template
   ) |>
     layout(
-      margin = list(l = 60, r = 20, t = 30, b = 40),
+      margin = list(l = 65, r = 35, t = 45, b = 45),
       xaxis = list(title = "Ano do Censo Escolar", dtick = 1),
       yaxis = eixo_y,
-      legend = list(orientation = "h", x = 0, y = 1.12),
+      legend = list(orientation = "h", x = 0, y = 1.14),
       paper_bgcolor = "#FFFFFF",
       plot_bgcolor = "#FFFFFF",
       font = list(family = "Inter, sans-serif")
