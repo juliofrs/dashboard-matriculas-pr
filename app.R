@@ -138,9 +138,9 @@ ui <- page_navbar(
       selectInput("regiao_ppa", "Macrorregião PPA:", choices = c("Todas as Regiões" = "todas", lista_ppa), selected = "todas"),
       selectInput("nre_selecionado", "Núcleo Regional (NRE):", choices = c("Todos os NREs" = "todos", lista_nre), selected = "todos"),
       selectizeInput(
-        "municipios_historico", "Municípios (Histórico):",
+        "municipios_historico", "Município(s):",
         choices = lista_municipios, multiple = TRUE, selected = NULL,
-        options = list(placeholder = 'Adicionar municípios ao histórico...', plugins = list('remove_button'))
+        options = list(placeholder = 'Todos os municípios (ou selecione...)', plugins = list('remove_button'))
       ),
       
       div(class = "sidebar-section-title", "Recorte Educacional"),
@@ -413,9 +413,10 @@ server <- function(input, output, session) {
   dados_ano_consolidados <- reactive({
     consolidar_matriculas_rede(
       dados_reativos(), 
-      ano_filtro = as.numeric(input$ano_selecionado),
-      nre_filtro = input$nre_selecionado,
-      ppa_filtro = input$regiao_ppa
+      ano_filtro   = as.numeric(input$ano_selecionado),
+      nre_filtro   = input$nre_selecionado,
+      ppa_filtro   = input$regiao_ppa,
+      munis_filtro = input$municipios_historico
     )
   })
   
@@ -428,7 +429,13 @@ server <- function(input, output, session) {
   })
   
   output$badge_contexto_ativo <- renderUI({
-    txt_territorio <- if (input$nre_selecionado != "todos") {
+    txt_territorio <- if (!is.null(input$municipios_historico) && length(input$municipios_historico) > 0) {
+      if (length(input$municipios_historico) <= 3) {
+        paste("Município(s):", paste(input$municipios_historico, collapse = ", "))
+      } else {
+        sprintf("%d municípios selecionados", length(input$municipios_historico))
+      }
+    } else if (input$nre_selecionado != "todos") {
       paste("NRE:", input$nre_selecionado)
     } else if (input$regiao_ppa != "todas") {
       paste("PPA:", input$regiao_ppa)
@@ -463,9 +470,10 @@ server <- function(input, output, session) {
   kpis_calculados <- reactive({
     calcular_kpis_executivos(
       dados_reativos(),
-      ano_filtro = as.numeric(input$ano_selecionado),
-      nre_filtro = input$nre_selecionado,
-      ppa_filtro = input$regiao_ppa
+      ano_filtro   = as.numeric(input$ano_selecionado),
+      nre_filtro   = input$nre_selecionado,
+      ppa_filtro   = input$regiao_ppa,
+      munis_filtro = input$municipios_historico
     )
   })
   
@@ -480,6 +488,9 @@ server <- function(input, output, session) {
     df_todos <- dados_reativos()
     if (input$regiao_ppa != "todas") df_todos <- df_todos |> filter(regiao_ppa == input$regiao_ppa)
     if (input$nre_selecionado != "todos") df_todos <- df_todos |> filter(nome_nre == input$nre_selecionado)
+    if (!is.null(input$municipios_historico) && length(input$municipios_historico) > 0) {
+      df_todos <- df_todos |> filter(municipio %in% input$municipios_historico)
+    }
     
     resumo_hist <- df_todos |>
       group_by(ano) |>
@@ -655,7 +666,8 @@ server <- function(input, output, session) {
   output$mapa_interativo <- renderLeaflet({
     metricas <- tabela_metrica_final() |> select(codigo_municipio, municipio, valor_final)
     
-    if (input$regiao_ppa != "todas" || input$nre_selecionado != "todos") {
+    tem_filtro_muni <- !is.null(input$municipios_historico) && length(input$municipios_historico) > 0
+    if (input$regiao_ppa != "todas" || input$nre_selecionado != "todos" || tem_filtro_muni) {
       mapa_pr_dados <- mapa_pr |> inner_join(metricas, by = c("code_muni" = "codigo_municipio"))
     } else {
       mapa_pr_dados <- mapa_pr |> left_join(metricas, by = c("code_muni" = "codigo_municipio"))
@@ -723,7 +735,13 @@ server <- function(input, output, session) {
     val_tot  <- sum(tabela_municipios$total, na.rm = TRUE)
     val_pop  <- sum(tabela_municipios$populacao_2024, na.rm = TRUE)
     
-    nome_linha_fixa <- if (input$nre_selecionado != "todos") {
+    nome_linha_fixa <- if (!is.null(input$municipios_historico) && length(input$municipios_historico) > 0) {
+      if (length(input$municipios_historico) == 1) {
+        paste0(input$municipios_historico[1], " (Município Selecionado)")
+      } else {
+        sprintf("Municípios Selecionados (%d)", length(input$municipios_historico))
+      }
+    } else if (input$nre_selecionado != "todos") {
       paste0("NRE ", input$nre_selecionado, " (Total Regional)")
     } else if (input$regiao_ppa != "todas") {
       paste0("Região PPA ", input$regiao_ppa, " (Total Macrorregional)")

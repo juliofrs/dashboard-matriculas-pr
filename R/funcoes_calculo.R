@@ -21,7 +21,7 @@ formatar_percentual_br <- function(valor, decimais = 1) {
 }
 
 # Consolidação da tabela por município e rede de ensino
-consolidar_matriculas_rede <- function(dados, ano_filtro, nre_filtro = "todos", ppa_filtro = "todas") {
+consolidar_matriculas_rede <- function(dados, ano_filtro, nre_filtro = "todos", ppa_filtro = "todas", munis_filtro = NULL) {
   df <- dados |> filter(ano == ano_filtro)
   
   if (ppa_filtro != "todas") {
@@ -29,6 +29,9 @@ consolidar_matriculas_rede <- function(dados, ano_filtro, nre_filtro = "todos", 
   }
   if (nre_filtro != "todos") {
     df <- df |> filter(nome_nre == nre_filtro)
+  }
+  if (!is.null(munis_filtro) && length(munis_filtro) > 0) {
+    df <- df |> filter(municipio %in% munis_filtro)
   }
   
   tabela <- df |>
@@ -79,11 +82,12 @@ calcular_metrica_final <- function(tabela_larga, rede_selecionada, tipo_valor) {
 }
 
 # Resumo executivo de KPIs e variação face ao ano anterior
-calcular_kpis_executivos <- function(dados, ano_filtro, nre_filtro = "todos", ppa_filtro = "todas") {
+calcular_kpis_executivos <- function(dados, ano_filtro, nre_filtro = "todos", ppa_filtro = "todas", munis_filtro = NULL) {
   filtrar_base <- function(a) {
     df <- dados |> filter(ano == a)
     if (ppa_filtro != "todas") df <- df |> filter(regiao_ppa == ppa_filtro)
     if (nre_filtro != "todos") df <- df |> filter(nome_nre == nre_filtro)
+    if (!is.null(munis_filtro) && length(munis_filtro) > 0) df <- df |> filter(municipio %in% munis_filtro)
     df
   }
   
