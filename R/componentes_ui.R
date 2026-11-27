@@ -53,6 +53,31 @@ estilos_customizados <- function() {
         font-size: 1.15rem;
       }
       
+      .seed-logo-right {
+      display: flex;
+      align-items: center;
+      background: transparent;
+      padding: 2px 4px;
+    }
+
+    .seed-logo-right img {
+      height: 82px;
+      width: auto !important;
+      max-width: none !important;
+      display: block;
+      object-fit: contain;
+    }
+
+    @media (max-width: 991px) {
+      .seed-logo-right {
+        margin-top: 8px;
+        width: fit-content;
+      }
+      .seed-logo-right img {
+        height: 44px;
+      }
+    }
+      
       .nav-link {
         color: #D1FAE5 !important;
         font-weight: 500;

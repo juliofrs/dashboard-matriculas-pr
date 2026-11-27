@@ -65,9 +65,44 @@ if (file.exists(ficheiro_mapa_rds)) {
 # =============================================================================
 # 2. INTERFACE DO UTILIZADOR (UI)
 # =============================================================================
+
+# Carrega o logotipo da SEED-PR de forma resiliente (local e shinyapps.io)
+carregar_logo_seed_base64 <- function() {
+  candidatos <- c(
+    list.files("www", pattern = "^logo_seed\\.(png|jpg|jpeg)$", full.names = TRUE, ignore.case = TRUE),
+    list.files(".", pattern = "^logo_seed\\.(png|jpg|jpeg)$", full.names = TRUE, ignore.case = TRUE)
+  )
+  if (length(candidatos) == 0) return(NULL)
+  
+  # Prioriza PNG caso exista, senão usa JPG
+  arq_png <- candidatos[grepl("\\.png$", candidatos, ignore.case = TRUE)]
+  arq     <- if (length(arq_png) > 0) arq_png[1] else candidatos[1]
+  
+  # Se o pacote magick estiver disponível e o arquivo ainda for JPG, remove fundo preto e deixa texto branco
+  if (grepl("\\.(jpg|jpeg)$", arq, ignore.case = TRUE) && requireNamespace("magick", quietly = TRUE)) {
+    img <- magick::image_read(arq)
+    img_transp <- magick::image_transparent(img, color = "black", fuzz = 18)
+    arr <- as.integer(magick::image_data(img_transp, channels = "rgba"))
+    r <- arr[,,1]; g <- arr[,,2]; b <- arr[,,3]; a <- arr[,,4]
+    eh_texto <- (a > 0) & (r < 95) & (g < 110) & (b < 115) & (abs(r - b) < 35)
+    r[eh_texto] <- 255L; g[eh_texto] <- 255L; b[eh_texto] <- 255L
+    arr[,,1] <- r; arr[,,2] <- g; arr[,,3] <- b
+    img_final <- magick::image_trim(magick::image_read(as.raster(arr / 255)))
+    arq_temp <- tempfile(fileext = ".png")
+    magick::image_write(img_final, path = arq_temp, format = "png")
+    return(base64enc::dataURI(file = arq_temp, mime = "image/png"))
+  }
+  
+  mime_tipo <- if (grepl("\\.png$", arq, ignore.case = TRUE)) "image/png" else "image/jpeg"
+  base64enc::dataURI(file = arq, mime = mime_tipo)
+}
+
+src_logo_seed <- carregar_logo_seed_base64()
+
 ui <- page_navbar(
   id = "nav_principal",
   title = "Educação Básica em Dados | Paraná",
+  window_title = "Educação Básica em Dados | Paraná",
   fillable = FALSE,
   theme = bs_theme(
     version = 5,
@@ -244,7 +279,21 @@ ui <- page_navbar(
   nav_panel(
     title = "Financiamento (FUNDEB)",
     fundeb_ui("fundeb")
-  )
+  ),
+  
+  # --- LOGOTIPO INSTITUCIONAL NO CANTO SUPERIOR DIREITO ---
+  nav_spacer(),
+  if (!is.null(src_logo_seed)) {
+    nav_item(
+      div(
+        class = "seed-logo-right",
+        tags$img(
+          src = src_logo_seed,
+          alt = "SEED-PR"
+        )
+      )
+    )
+  } else NULL
 )
 
 # =============================================================================
