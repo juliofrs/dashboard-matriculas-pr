@@ -667,7 +667,7 @@ server <- function(input, output, session) {
       arrange(desc(valor_final)) |>
       head(10)
     
-    render_plotly_ranking(df_top, input$tipo_valor, tools::toTitleCase(input$rede_selecionada))
+    render_plotly_ranking(df_top, input$tipo_valor, rotulo_redes_ativas())
   })
   
   output$mapa_vg_resumo <- renderLeaflet({
